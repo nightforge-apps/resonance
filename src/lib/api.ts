@@ -88,6 +88,11 @@ export const api = {
   // equalizer
   setEq: (eq: EqSettings) => invoke<EqSettings>("set_eq", { eq }),
   getEqPresets: () => invoke<EqPreset[]>("get_eq_presets"),
+  /** Saves the current EQ and output device as a listening device and makes it active. */
+  saveHeadphone: (name: string) => invoke<Settings>("save_headphone", { name }),
+  selectHeadphone: (name: string | null) => invoke<Settings>("select_headphone", { name }),
+  renameHeadphone: (from: string, to: string) => invoke<Settings>("rename_headphone", { from, to }),
+  deleteHeadphone: (name: string) => invoke<Settings>("delete_headphone", { name }),
   saveEqPreset: (name: string, eq: EqSettings) => invoke<EqPreset[]>("save_eq_preset", { name, eq }),
   deleteEqPreset: (name: string) => invoke<EqPreset[]>("delete_eq_preset", { name }),
   importAutoEq: (path: string) => invoke<AutoEqImport>("import_autoeq", { path }),

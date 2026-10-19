@@ -20,6 +20,7 @@ import { usePlayer } from "../store/player";
 import { useUi } from "../store/ui";
 import { useLiveCover } from "../store/library";
 import { Cover } from "./Cover";
+import { DevicePicker } from "./DevicePicker";
 import { FormatBadge } from "./FormatBadge";
 import { Seekbar } from "./Seekbar";
 import { toggleMiniPlayer } from "../lib/window";
@@ -192,6 +193,7 @@ export function PlayerBar() {
       </div>
 
       <div className="flex items-center justify-end gap-1">
+        <DevicePicker compact />
         <IconButton label="Now playing (F)" active={nowPlaying} onClick={toggleNowPlaying}>
           <Maximize2 size={16} />
         </IconButton>

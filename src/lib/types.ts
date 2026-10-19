@@ -129,6 +129,15 @@ export interface Settings {
   minimizeToMini: boolean;
   eq: EqSettings;
   appearance: Appearance;
+  headphones: Headphone[];
+  activeHeadphone: string | null;
+}
+
+/** A saved listening device with its own EQ and output device (null = system default). */
+export interface Headphone {
+  name: string;
+  eq: EqSettings;
+  deviceId: string | null;
 }
 
 export interface Appearance {

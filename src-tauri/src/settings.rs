@@ -24,6 +24,53 @@ pub struct Settings {
     pub minimize_to_mini: bool,
     pub eq: EqSettings,
     pub appearance: Appearance,
+    /// Saved listening devices (e.g. "Moondrop Chu", "Sony XM4"), each with its own EQ and output.
+    pub headphones: Vec<Headphone>,
+    /// Name of the device in use. While set, EQ and output changes are saved into it.
+    pub active_headphone: Option<String>,
+}
+
+/// A listening device the user switches between. Choosing one applies its EQ and output device.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Headphone {
+    pub name: String,
+    #[serde(default)]
+    pub eq: EqSettings,
+    /// Output device id, or None for the system default.
+    #[serde(default)]
+    pub device_id: Option<String>,
+}
+
+pub const MAX_HEADPHONE_NAME: usize = 60;
+
+impl Settings {
+    pub fn active(&self) -> Option<&Headphone> {
+        let name = self.active_headphone.as_deref()?;
+        self.headphones.iter().find(|h| h.name == name)
+    }
+
+    pub fn active_mut(&mut self) -> Option<&mut Headphone> {
+        let name = self.active_headphone.clone()?;
+        self.headphones.iter_mut().find(|h| h.name == name)
+    }
+
+    /// Drops unnamed and duplicate devices, normalizes their EQ, and clears a dangling active name.
+    pub fn normalize_headphones(&mut self) {
+        let mut seen = std::collections::HashSet::new();
+        let list = std::mem::take(&mut self.headphones);
+        for mut h in list {
+            h.name = h.name.trim().chars().take(MAX_HEADPHONE_NAME).collect();
+            if h.name.is_empty() || !seen.insert(h.name.to_lowercase()) {
+                continue;
+            }
+            h.eq = h.eq.normalized();
+            self.headphones.push(h);
+        }
+        if self.active().is_none() {
+            self.active_headphone = None;
+        }
+    }
 }
 
 /// Look-and-feel options from the Visual settings tab. Only stored here; the frontend applies them.
@@ -107,6 +154,8 @@ impl Default for Settings {
             minimize_to_mini: false,
             eq: EqSettings::default(),
             appearance: Appearance::default(),
+            headphones: Vec::new(),
+            active_headphone: None,
         }
     }
 }
@@ -124,6 +173,7 @@ impl SettingsStore {
             .map(|mut s| {
                 s.eq = s.eq.clone().normalized();
                 s.appearance = s.appearance.clone().normalized();
+                s.normalize_headphones();
                 s
             })
             .unwrap_or_default();
@@ -167,6 +217,37 @@ mod tests {
         assert!(s.close_to_tray);
         assert_eq!(s.appearance, Appearance::default());
         assert!(!s.minimize_to_mini);
+        assert!(s.headphones.is_empty());
+        assert_eq!(s.active_headphone, None);
+    }
+
+    #[test]
+    fn headphone_normalization() {
+        let hp = |name: &str| Headphone { name: name.into(), eq: EqSettings::default(), device_id: None };
+        let mut s = Settings {
+            headphones: vec![hp("  Moondrop Chu "), hp("moondrop chu"), hp("   "), hp("Sony XM4")],
+            active_headphone: Some("Gone".into()),
+            ..Settings::default()
+        };
+        s.normalize_headphones();
+        let names: Vec<_> = s.headphones.iter().map(|h| h.name.as_str()).collect();
+        assert_eq!(names, ["Moondrop Chu", "Sony XM4"]);
+        assert_eq!(s.active_headphone, None);
+
+        s.active_headphone = Some("Sony XM4".into());
+        s.normalize_headphones();
+        assert_eq!(s.active().map(|h| h.name.as_str()), Some("Sony XM4"));
+    }
+
+    #[test]
+    fn headphones_round_trip() {
+        let s: Settings = serde_json::from_str(
+            r#"{"headphones":[{"name":"Sony XM4","eq":{"enabled":true,"preamp":-3.0,"autoHeadroom":true,"bands":[],"presetName":null}}],"activeHeadphone":"Sony XM4"}"#,
+        )
+        .unwrap();
+        assert_eq!(s.headphones.len(), 1);
+        assert_eq!(s.headphones[0].device_id, None);
+        assert_eq!(s.active().map(|h| h.eq.preamp), Some(-3.0));
     }
 
     #[test]

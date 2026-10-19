@@ -1,6 +1,7 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { FileInput, RotateCcw, Save, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { DevicePicker } from "../components/DevicePicker";
 import { confirmDialog, promptText } from "../components/Dialog";
 import { SecondaryButton } from "../components/EmptyState";
 import { api } from "../lib/api";
@@ -362,11 +363,19 @@ export function EqView() {
               {eq.enabled ? "The signal is not bit-perfect while the EQ is active." : "Bypassed: the signal path stays bit-perfect."}
             </p>
           </div>
-          <label className="flex items-center gap-3 rounded-full bg-panel px-4 py-2 ring-1 ring-line">
-            <span className="text-[13px] font-medium">{eq.enabled ? "EQ on" : "Bypassed"}</span>
-            <Toggle label="Enable equalizer" checked={eq.enabled} onChange={(v) => update({ ...eq, enabled: v })} />
-          </label>
+          <div className="flex items-center gap-2">
+            <DevicePicker />
+            <label className="flex items-center gap-3 rounded-full bg-panel px-4 py-2 ring-1 ring-line">
+              <span className="text-[13px] font-medium">{eq.enabled ? "EQ on" : "Bypassed"}</span>
+              <Toggle label="Enable equalizer" checked={eq.enabled} onChange={(v) => update({ ...eq, enabled: v })} />
+            </label>
+          </div>
         </div>
+        {settings.activeHeadphone && (
+          <p className="-mt-2 text-[12px] text-muted">
+            Changes are saved to <span className="text-fg">{settings.activeHeadphone}</span>. Pick another device to switch its EQ and output.
+          </p>
+        )}
 
         <HeadphoneFinder onApply={applyHeadphoneEq} />
 

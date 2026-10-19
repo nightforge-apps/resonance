@@ -14,7 +14,7 @@ use crate::library::{csv, m3u, xspf};
 use crate::library::model::{is_audio_file, Track};
 use crate::library::ScanRequest;
 use crate::queue::{QueueSnapshot, RepeatMode};
-use crate::settings::Settings;
+use crate::settings::{Headphone, Settings};
 use crate::AppState;
 
 type CmdResult<T> = Result<T, String>;
@@ -273,7 +273,10 @@ pub fn set_output(app: AppHandle, state: State<'_, AppState>, mode: OutputMode, 
     state.engine.send(Command::SetOutput { mode, device_id: device_id.clone() });
     let s = state.settings.update(|s| {
         s.output_mode = mode;
-        s.device_id = device_id;
+        s.device_id = device_id.clone();
+        if let Some(h) = s.active_mut() {
+            h.device_id = device_id;
+        }
     });
     let _ = app.emit("settings:changed", &s);
     s
@@ -622,8 +625,99 @@ pub(crate) fn write_presets(app: &AppHandle, presets: &[EqPreset]) -> CmdResult<
 pub fn set_eq(state: State<'_, AppState>, eq: EqSettings) -> EqSettings {
     let eq = eq.normalized();
     state.engine.set_eq(eq.clone());
-    state.settings.update(|s| s.eq = eq.clone());
+    state.settings.update(|s| {
+        s.eq = eq.clone();
+        if let Some(h) = s.active_mut() {
+            h.eq = eq.clone();
+        }
+    });
     eq
+}
+
+// ---- listening devices ------------------------------------------------------------------------
+
+fn emit_settings(app: &AppHandle, s: &Settings) {
+    let _ = app.emit("settings:changed", s);
+}
+
+/// Save the current EQ and output device as a listening device and switch to it.
+/// An existing device with the same name is overwritten.
+#[tauri::command]
+pub fn save_headphone(app: AppHandle, state: State<'_, AppState>, name: String) -> CmdResult<Settings> {
+    let name: String = name.trim().chars().take(crate::settings::MAX_HEADPHONE_NAME).collect();
+    if name.is_empty() {
+        return Err("Device name cannot be empty.".into());
+    }
+    let s = state.settings.update(|s| {
+        let h = Headphone { name: name.clone(), eq: s.eq.clone(), device_id: s.device_id.clone() };
+        match s.headphones.iter_mut().find(|x| x.name.eq_ignore_ascii_case(&name)) {
+            Some(x) => *x = h,
+            None => s.headphones.push(h),
+        }
+        s.active_headphone = Some(name);
+    });
+    emit_settings(&app, &s);
+    Ok(s)
+}
+
+/// Switch to a saved device (applying its EQ and output device), or to none.
+#[tauri::command]
+pub fn select_headphone(app: AppHandle, state: State<'_, AppState>, name: Option<String>) -> CmdResult<Settings> {
+    let before = state.settings.get();
+    let target = match &name {
+        Some(n) => Some(before.headphones.iter().find(|h| &h.name == n).cloned().ok_or("That device no longer exists.")?),
+        None => None,
+    };
+    let s = state.settings.update(|s| {
+        s.active_headphone = name.clone();
+        if let Some(h) = &target {
+            s.eq = h.eq.clone();
+            s.device_id = h.device_id.clone();
+        }
+    });
+    if let Some(h) = &target {
+        state.engine.set_eq(s.eq.clone());
+        if h.device_id != before.device_id {
+            state.engine.send(Command::SetOutput { mode: s.output_mode, device_id: s.device_id.clone() });
+        }
+    }
+    emit_settings(&app, &s);
+    Ok(s)
+}
+
+#[tauri::command]
+pub fn rename_headphone(app: AppHandle, state: State<'_, AppState>, from: String, to: String) -> CmdResult<Settings> {
+    let to: String = to.trim().chars().take(crate::settings::MAX_HEADPHONE_NAME).collect();
+    if to.is_empty() {
+        return Err("Device name cannot be empty.".into());
+    }
+    let cur = state.settings.get();
+    if cur.headphones.iter().any(|h| h.name != from && h.name.eq_ignore_ascii_case(&to)) {
+        return Err(format!("A device called \"{to}\" already exists."));
+    }
+    let s = state.settings.update(|s| {
+        if let Some(h) = s.headphones.iter_mut().find(|h| h.name == from) {
+            h.name = to.clone();
+        }
+        if s.active_headphone.as_deref() == Some(from.as_str()) {
+            s.active_headphone = Some(to.clone());
+        }
+    });
+    emit_settings(&app, &s);
+    Ok(s)
+}
+
+/// Forget a device. The current EQ and output stay as they are.
+#[tauri::command]
+pub fn delete_headphone(app: AppHandle, state: State<'_, AppState>, name: String) -> Settings {
+    let s = state.settings.update(|s| {
+        s.headphones.retain(|h| h.name != name);
+        if s.active_headphone.as_deref() == Some(name.as_str()) {
+            s.active_headphone = None;
+        }
+    });
+    emit_settings(&app, &s);
+    s
 }
 
 #[tauri::command]
@@ -791,6 +885,9 @@ pub async fn import_backup(app: AppHandle, state: State<'_, AppState>, path: Str
         s.close_to_tray = from.close_to_tray;
         s.watch_folders = from.watch_folders;
         s.eq = from.eq.clone().normalized();
+        s.headphones = from.headphones.clone();
+        s.active_headphone = from.active_headphone.clone();
+        s.normalize_headphones();
     });
     state.engine.set_volume(s.volume);
     state.engine.set_eq(s.eq.clone());
