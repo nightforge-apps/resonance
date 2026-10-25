@@ -31,20 +31,20 @@ class MainActivity : TauriActivity() {
   // the system folder picker only chooses which folders.
   private val askAudio = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
     if (granted) openPicker()
-    else NativeBridge.folderPicked(null, "Undertone needs access to music and audio to read your songs. Allow it in Settings → Apps → Undertone → Permissions.")
+    else NativeBridge.answer(null, "Undertone needs access to music and audio to read your songs. Allow it in Settings → Apps → Undertone → Permissions.")
   }
   private val pickTree = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
     if (uri == null) {
-      NativeBridge.folderPicked(null, null)
+      NativeBridge.answer(null, null)
       return@registerForActivityResult
     }
     val path = Storage.treePath(uri)
     if (path == null) {
-      NativeBridge.folderPicked(null, "Pick a folder on the phone's storage or SD card.")
+      NativeBridge.answer(null, "Pick a folder on the phone's storage or SD card.")
     } else {
       // Kept for reading lyrics and folder pictures, which the audio permission doesn't cover.
       runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-      NativeBridge.folderPicked(path, null)
+      NativeBridge.answer(path, null)
     }
   }
 
