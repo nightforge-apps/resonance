@@ -1,0 +1,74 @@
+name: Build Windows 0.7.26 for local signing
+
+on:
+  push:
+    branches: [codex/windows-0.7.26-build]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    env:
+      CMAKE: cmake
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+      RELEASE_COMMIT: 8fb5733587ee63e626ca86da2ac9a5853108f267
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8fb5733587ee63e626ca86da2ac9a5853108f267
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build installers
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD) -ne $env:RELEASE_COMMIT) { throw 'Unexpected source commit.' }
+          corepack pnpm install --frozen-lockfile
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          corepack pnpm typecheck
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $temporaryKey = Join-Path $env:RUNNER_TEMP 'build-only.key'
+          corepack pnpm tauri signer generate --ci --write-keys $temporaryKey | Out-Null
+          if ($LASTEXITCODE -or !(Test-Path -LiteralPath $temporaryKey)) { throw 'Could not create the build-only key.' }
+          ./scripts/release.ps1 -KeyPath $temporaryKey
+          git diff --exit-code
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Install and launch on the runner
+        shell: pwsh
+        run: |
+          $setup = (Get-Item -LiteralPath 'src-tauri/target/release/bundle/nsis/Undertone_0.7.26_x64-setup.exe').FullName
+          $location = Join-Path $env:RUNNER_TEMP 'undertone-0.7.26-smoke'
+          $installed = Start-Process -FilePath $setup -ArgumentList @('/S', "/D=$location") -Wait -PassThru -WindowStyle Hidden
+          if ($installed.ExitCode) { throw "Installer exited with code $($installed.ExitCode)." }
+          $appPath = Join-Path $location 'Undertone.exe'
+          $appFile = Get-Item -LiteralPath $appPath
+          if ($appFile.VersionInfo.ProductVersion -notlike '0.7.26*') { throw 'Unexpected installed app version.' }
+          $app = Start-Process -FilePath $appPath -PassThru -WindowStyle Hidden
+          try {
+            Start-Sleep -Seconds 8
+            if ($app.HasExited) { throw "Undertone exited during startup with code $($app.ExitCode)." }
+            Write-Host 'Installed and launched Undertone 0.7.26.'
+          } finally {
+            if (!$app.HasExited) { Stop-Process -InputObject $app }
+          }
+      - name: Stage the verified installers
+        shell: pwsh
+        run: |
+          $out = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'undertone-artifact')
+          $bundle = 'src-tauri/target/release/bundle'
+          Copy-Item -LiteralPath "$bundle/nsis/Undertone_0.7.26_x64-setup.exe","$bundle/msi/Undertone_0.7.26_x64_en-US.msi" -Destination $out.FullName
+          $hashes = Get-ChildItem -LiteralPath $out.FullName -File | ForEach-Object {
+            @{ name = $_.Name; sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }
+          }
+          @{ source = $env:RELEASE_COMMIT; files = @($hashes) } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $out.FullName 'build.json')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: undertone-0.7.26-windows-build
+          path: ${{ runner.temp }}/undertone-artifact/
+          if-no-files-found: error
+          retention-days: 2
