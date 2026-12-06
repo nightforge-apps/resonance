@@ -1,6 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
 import { create } from "zustand";
-import { usePlayer } from "./player";
 
 type AndroidUpdate = { version: string; size: number };
 type InstallStep = "permission" | "installer";
@@ -10,8 +9,10 @@ interface AndroidUpdater {
   update: AndroidUpdate | null;
   phase: "idle" | "checking" | "none" | "available" | "downloading" | InstallStep | "error";
   error: string | null;
+  dismissed: boolean;
   check: (silent?: boolean) => Promise<void>;
   install: () => Promise<void>;
+  dismiss: () => void;
 }
 
 export const useAndroidUpdater = create<AndroidUpdater>((set, get) => ({
@@ -19,6 +20,7 @@ export const useAndroidUpdater = create<AndroidUpdater>((set, get) => ({
   update: null,
   phase: "idle",
   error: null,
+  dismissed: false,
   check: async (silent = false) => {
     const previous = get();
     if (previous.phase === "checking" || previous.phase === "downloading") return;
@@ -26,9 +28,6 @@ export const useAndroidUpdater = create<AndroidUpdater>((set, get) => ({
     try {
       const update = await invoke<AndroidUpdate | null>("android_check_update");
       set({ update, phase: update ? "available" : "none" });
-      if (silent && update && previous.update?.version !== update.version) {
-        usePlayer.getState().pushToast("info", `Undertone ${update.version} is available in Settings → Updates.`);
-      }
     } catch (e) {
       set(silent ? { phase: previous.phase, error: previous.error } : { phase: "error", error: String(e) });
     }
@@ -43,4 +42,5 @@ export const useAndroidUpdater = create<AndroidUpdater>((set, get) => ({
       set({ phase: "error", error: String(e) });
     }
   },
+  dismiss: () => set({ dismissed: true }),
 }));

@@ -30,19 +30,19 @@ export const useUpdater = create<UpdaterState>((set, get) => ({
   error: null,
   dismissed: false,
   check: async (silent = false) => {
-    if (get().phase === "checking" || get().phase === "downloading" || get().phase === "installing") return;
-    set({ phase: "checking", error: null, current: get().current || (await getVersion().catch(() => "")) });
+    const previous = get();
+    if (previous.phase === "checking" || previous.phase === "downloading" || previous.phase === "installing") return;
+    set({ phase: "checking", error: null });
     try {
       const update = await check();
-      set({ update, phase: update ? "available" : "none", dismissed: false });
+      set({ update, phase: update ? "available" : "none" });
     } catch (e) {
-      // A silent startup check stays quiet when offline or before the first release exists.
-      set({ phase: silent ? "idle" : "error", error: String(e) });
+      set(silent ? { phase: previous.phase, error: previous.error } : { phase: "error", error: String(e) });
     }
   },
   install: async () => {
-    const update = get().update;
-    if (!update) return;
+    const { update, phase } = get();
+    if (!update || phase === "checking" || phase === "downloading" || phase === "installing") return;
     set({ phase: "downloading", progress: 0, error: null });
     try {
       let total = 0;
@@ -63,8 +63,12 @@ export const useUpdater = create<UpdaterState>((set, get) => ({
   dismiss: () => set({ dismissed: true }),
 }));
 
-/** Quiet check a few seconds after startup, then every 6 hours while the app stays open. */
+let initialized = false;
+
+/** Check shortly after startup, then every 6 hours while the app stays open. */
 export function initUpdater() {
+  if (initialized) return;
+  initialized = true;
   const updater = isMobile ? useAndroidUpdater : useUpdater;
   getVersion()
     .then((current) => {
@@ -73,6 +77,6 @@ export function initUpdater() {
     })
     .catch(() => {});
   if (import.meta.env.DEV) return;
-  window.setTimeout(() => updater.getState().check(true), 5000);
+  window.setTimeout(() => updater.getState().check(true), 1500);
   window.setInterval(() => updater.getState().check(true), 6 * 60 * 60 * 1000);
 }
