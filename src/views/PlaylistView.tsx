@@ -420,7 +420,7 @@ export function PlaylistView({ id }: { id: number }) {
       footer={<PlaylistRecommendations id={id} />}
       renderRow={(entry, index) => {
         const t = entry.track;
-        const isCur = t.path === currentPath;
+        const isCur = !entry.missing && t.path === currentPath;
         const at = slots[index];
         const remove = () => persist(detail.entries.filter((_, i) => i !== at));
         const menu = (e: React.MouseEvent) =>
@@ -440,6 +440,7 @@ export function PlaylistView({ id }: { id: number }) {
             <TrackRow
               track={t}
               dimmed={entry.missing}
+              isCurrent={isCur}
               subtitle={entry.missing && !entry.refKey ? "File not found" : undefined}
               selected={picked ? picked.has(at) : undefined}
               onPlay={

@@ -41,6 +41,7 @@ export function TrackRow({
   subtitle,
   searchResult,
   dimmed,
+  isCurrent,
   selected,
   onPlay,
   onMenu,
@@ -50,12 +51,13 @@ export function TrackRow({
   subtitle?: ReactNode;
   searchResult?: boolean;
   dimmed?: boolean;
+  isCurrent?: boolean;
   selected?: boolean;
   onPlay?: () => void;
   onMenu: (e: React.MouseEvent) => void;
   trailing?: ReactNode;
 }) {
-  const current = usePlayer((s) => s.status?.track?.path === track.path);
+  const current = usePlayer((s) => isCurrent ?? (s.status?.track?.path === track.path));
   const playing = usePlayer((s) => s.status?.state === "playing");
   const style = useListStyle();
   const expanded = style.songDensity === -1;
@@ -69,7 +71,8 @@ export function TrackRow({
     <div
       onClick={onPlay}
       onContextMenu={selecting ? (e) => e.preventDefault() : onMenu}
-      className={`mx-2 flex items-center gap-2.5 rounded-xl pl-2 pr-0.5 transition-colors active:bg-hover ${searchResult ? (style.songDensity > 0 ? "flex-1 py-1.5" : "flex-1 py-2") : "h-full"} ${selected || current ? "bg-accent/10" : ""} ${dimmed ? "opacity-50" : ""}`}
+      aria-current={current || undefined}
+      className={`mx-2 flex items-center gap-2.5 rounded-xl pl-2 pr-0.5 transition-colors ${searchResult ? (style.songDensity > 0 ? "flex-1 py-1.5" : "flex-1 py-2") : "h-full"} ${current ? "current-track" : selected ? "bg-accent/10" : "active:bg-hover"} ${dimmed ? "opacity-50" : ""}`}
     >
       {selecting && (
         <span className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full ring-2 ${selected ? "bg-accent text-on-accent ring-accent" : "ring-faint"}`}>
@@ -87,7 +90,7 @@ export function TrackRow({
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <div className={`${titleSize} ${titleLayout} ${style.bold ? "font-bold" : ""} ${current ? "font-semibold text-accent" : ""}`}>{track.title}</div>
+        <div className={`${titleSize} ${titleLayout} ${style.bold ? "font-bold" : current ? "font-semibold" : ""}`}>{track.title}</div>
         {expanded ? (
           <>
             {(artist || album) && (
