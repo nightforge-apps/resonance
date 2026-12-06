@@ -29,6 +29,7 @@ export function ReorderList<T>({
   className?: string;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [margin, setMargin] = useState(0);
   const [drag, setDragState] = useState<{ from: number; insert: number; y: number } | null>(null);
@@ -47,8 +48,9 @@ export function ReorderList<T>({
     measure();
     const ro = new ResizeObserver(measure);
     if (el.parentElement) ro.observe(el.parentElement);
+    if (headerRef.current) ro.observe(headerRef.current);
     return () => ro.disconnect();
-  }, []);
+  }, [!!header]);
 
   const virt = useVirtualizer({
     count: items.length,
@@ -119,7 +121,7 @@ export function ReorderList<T>({
 
   return (
     <div ref={scrollRef} className={`h-full overflow-y-auto ${drag ? "cursor-grabbing select-none" : ""} ${className}`}>
-      {header}
+      {header && <div ref={headerRef}>{header}</div>}
       <div ref={listRef} className="relative" style={{ height: virt.getTotalSize() }}>
         {virt.getVirtualItems().map((vi) => (
           <div

@@ -42,7 +42,8 @@ export function QueueList({ compact = false, header }: { compact?: boolean; head
         const t = item.track;
         return (
           <div
-            className={`group mx-2 flex h-full items-center gap-3 rounded-md px-2 transition-colors duration-150 ${isCur ? "bg-accent/12" : "hover:bg-hover"} ${
+            aria-current={isCur || undefined}
+            className={`group mx-2 flex h-full items-center gap-3 rounded-md px-2 transition-colors duration-150 ${isCur ? "current-track" : "hover:bg-hover"} ${
               isPast ? "opacity-55" : ""
             }`}
             onDoubleClick={() => api.playQueueItem(item.uid)}
@@ -72,7 +73,7 @@ export function QueueList({ compact = false, header }: { compact?: boolean; head
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <div className={`truncate text-[13px] ${isCur ? "font-semibold text-accent" : ""}`}>{t.title}</div>
+              <div className={`truncate text-[13px] ${isCur ? "font-semibold" : ""}`}>{t.title}</div>
               <div className="truncate text-[12px] text-muted">
                 {displayArtist(t)}
                 {!compact && t.album ? <span className="text-faint"> · {t.album}</span> : null}

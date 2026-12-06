@@ -1,6 +1,6 @@
 import { isMicrosoftStore } from "../lib/edition";
 import { save } from "@tauri-apps/plugin-dialog";
-import { AlertTriangle, ArrowDown, ArrowUp, AudioLines, Download, Eye, EyeOff, FileOutput, GripVertical, ListChecks, ListMusic, MoreHorizontal, Pause, Pencil, Pin, PinOff, Play, Search, Shuffle, Trash2, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, AudioLines, Download, Eye, EyeOff, FileOutput, GripVertical, ListChecks, ListMusic, Mic2, MoreHorizontal, Pause, Pencil, Pin, PinOff, Play, Search, Shuffle, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { openMenu, SEP, type MenuItem } from "../components/ContextMenu";
 import { Cover } from "../components/Cover";
@@ -227,8 +227,8 @@ export function PlaylistView({ id }: { id: number }) {
       <div className="text-[12px] font-semibold text-fg/80">Playlist</div>
       <h1
         onClick={() => openPlaylistEditor(playlist)}
-        className={`mt-1 cursor-pointer font-display font-extrabold leading-[1.05] tracking-tight ${
-          split ? "line-clamp-2 text-[clamp(24px,2.4vw,34px)]" : "truncate text-[clamp(32px,4.4vw,64px)]"
+        className={`mt-1 line-clamp-2 cursor-pointer font-display font-extrabold leading-[1.05] tracking-tight [overflow-wrap:anywhere] ${
+          split ? "text-[clamp(24px,4.8cqw,34px)]" : "text-[clamp(24px,5.5cqw,64px)]"
         }`}
       >
         {playlist.name}
@@ -276,12 +276,12 @@ export function PlaylistView({ id }: { id: number }) {
   );
 
   const actions = (
-    <div className={`flex items-center gap-4 ${split ? "" : "px-8 pb-5"}`}>
+    <div className="flex flex-wrap items-center gap-1 @min-[440px]/playlist-songs:gap-4">
       <button
         aria-label={isPlayingThis && playing ? "Pause" : "Play"}
         disabled={!playable.length}
         onClick={() => (isPlayingThis ? api.togglePlay() : playPlaylist(id, 0, false))}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-lg transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-40"
+        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-lg transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-40 @min-[440px]/playlist-songs:size-14"
       >
         {isPlayingThis && playing ? (
           <Pause size={24} fill="currentColor" strokeWidth={0} />
@@ -294,43 +294,45 @@ export function PlaylistView({ id }: { id: number }) {
         title="Shuffle play"
         disabled={!playable.length}
         onClick={() => playPlaylist(id, 0, true)}
-        className="rounded-full p-2 text-muted transition-colors hover:text-fg disabled:opacity-40"
+        className="rounded-full p-1.5 text-muted transition-colors hover:text-fg disabled:opacity-40 @min-[440px]/playlist-songs:p-2"
       >
-        <Shuffle size={26} />
+        <Shuffle className="size-5 @min-[440px]/playlist-songs:size-[26px]" />
       </button>
       <button
         aria-label="More options"
         onClick={(e) => openMenu(e, playlistItemMenu(playlist))}
-        className="rounded-full p-2 text-muted transition-colors hover:text-fg"
+        className="rounded-full p-1.5 text-muted transition-colors hover:text-fg @min-[440px]/playlist-songs:p-2"
       >
-        <MoreHorizontal size={26} />
+        <MoreHorizontal className="size-5 @min-[440px]/playlist-songs:size-[26px]" />
       </button>
-      <div className="ml-auto">
+      {split && (
+        <button
+          aria-label="Lyrics"
+          title="Lyrics"
+          onClick={() => useUi.getState().setLyricsOpen(true)}
+          className="rounded-full p-1.5 text-muted hover:text-fg @min-[760px]/main:hidden"
+        >
+          <Mic2 size={20} />
+        </button>
+      )}
+      <div className="whitespace-nowrap @min-[440px]/playlist-songs:ml-auto">
         <MinLengthSelect />
       </div>
     </div>
   );
 
   const header = (
-    <div>
-      <div className="flex items-end gap-7 px-8 pb-6 pt-10">
-        {cover("h-[212px] w-[212px]")}
+    <div className="space-y-3 px-3 pb-4 pt-4 @min-[440px]/playlist-songs:space-y-4 @min-[440px]/playlist-songs:px-6 @min-[640px]/playlist-songs:px-8 @min-[640px]/playlist-songs:pt-8">
+      <div className="flex items-start gap-3 @min-[440px]/playlist-songs:items-end @min-[440px]/playlist-songs:gap-6">
+        {cover(`aspect-square w-[clamp(76px,21cqw,212px)] ${split ? "@min-[760px]/main:hidden" : ""}`)}
         {details}
       </div>
       {actions}
     </div>
   );
 
-  // With the split layout, the details sit above the songs; the cover and lyrics are on the left.
-  const splitHeader = (
-    <div className="space-y-5 px-8 pb-5 pt-8">
-      {details}
-      {actions}
-    </div>
-  );
-
   const emptyNote = (
-    <p className="px-8 text-[13px] text-muted">
+    <p className="px-3 text-[13px] text-muted @min-[440px]/playlist-songs:px-6">
       {hidden > 0 ? (
         "Every song in this playlist is shorter than the minimum length."
       ) : (
@@ -347,16 +349,17 @@ export function PlaylistView({ id }: { id: number }) {
       getKey={(e) => e.track.path + "#" + slots[shown.indexOf(e)]}
       rowHeight={56}
       onMove={onMove}
-      header={split ? splitHeader : header}
+      header={header}
       footer={<PlaylistRecommendations id={id} />}
       renderRow={(entry, index) => {
         const t = entry.track;
-        const isCur = t.path === currentPath;
+        const isCur = !entry.missing && t.path === currentPath;
         const at = slots[index];
         const remove = () => persist(detail.entries.filter((_, i) => i !== at));
         return (
           <div
-            className={`group mx-6 flex h-full items-center gap-3 rounded-md px-2 transition-colors duration-150 hover:bg-hover ${entry.missing ? "opacity-50" : ""}`}
+            aria-current={isCur || undefined}
+            className={`group mx-2 flex h-full items-center gap-1.5 rounded-md px-1.5 transition-colors duration-150 @min-[440px]/playlist-songs:mx-5 @min-[440px]/playlist-songs:gap-3 ${isCur ? "current-track" : "hover:bg-hover"} ${entry.missing ? "opacity-50" : ""}`}
             onDoubleClick={() => !entry.missing && playPlaylist(id, at, false)}
             onContextMenu={(e) =>
               openMenu(e, [
@@ -405,18 +408,18 @@ export function PlaylistView({ id }: { id: number }) {
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <div className={`truncate text-[13.5px] ${isCur ? "font-medium text-accent" : ""}`}>
+              <div className={`truncate text-[13.5px] ${isCur ? "font-semibold" : ""}`}>
                 {entry.missing && <AlertTriangle size={12} className="mr-1 inline text-warn" />}
                 {t.title}
               </div>
               <div className="truncate text-[12.5px] text-muted">{entry.missing && !entry.refKey ? t.path : displayArtist(t)}</div>
             </div>
-            <span className="hidden w-[30%] truncate text-[12.5px] text-muted lg:block">{entry.missing && !entry.refKey ? "" : t.album}</span>
-            <span className="tabular w-12 shrink-0 text-right text-[12.5px] text-muted">{t.duration > 0 ? fmtTime(t.duration) : ""}</span>
+            <span className="hidden w-[25%] truncate text-[12.5px] text-muted @min-[600px]/playlist-songs:block">{entry.missing && !entry.refKey ? "" : t.album}</span>
+            <span className="tabular w-9 shrink-0 text-right text-[12.5px] text-muted @min-[440px]/playlist-songs:w-12">{t.duration > 0 ? fmtTime(t.duration) : ""}</span>
             <button
               aria-label="Remove from playlist"
               onClick={remove}
-              className="shrink-0 rounded p-1 text-faint opacity-0 transition-opacity hover:bg-hover hover:text-fg group-hover:opacity-100"
+              className="shrink-0 rounded p-1 text-faint opacity-0 transition-opacity hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover:opacity-100"
             >
               <X size={14} />
             </button>
@@ -428,35 +431,24 @@ export function PlaylistView({ id }: { id: number }) {
 
   const scan = !isMicrosoftStore && scanning && <SoulseekUpgrade playlistId={id} entries={fromYoutube} onClose={() => setScanning(false)} />;
 
-  if (split) {
-    // The cover with the playing song's lyrics below it on the left; details and songs on the right.
-    return (
-      <div className="flex h-full gap-2 pl-8">
-        <aside className="flex w-[clamp(240px,27vw,340px)] shrink-0 flex-col gap-4 overflow-y-auto pb-5 pt-8">
-          {cover("aspect-square w-[min(100%,40vh)]")}
-          <LyricsPanel className="min-h-[200px] flex-1" />
-        </aside>
-        <div className="min-w-0 flex-1">
+  return (
+    <>
+      <div className="flex h-full gap-2">
+        {split && (
+          <aside className="ml-6 hidden w-[clamp(210px,30cqw,340px)] shrink-0 flex-col gap-4 overflow-y-auto pb-5 pt-8 @min-[760px]/main:flex">
+            {cover("aspect-square w-[min(100%,40vh)]")}
+            <LyricsPanel className="min-h-[200px] flex-1" />
+          </aside>
+        )}
+        <div className="@container/playlist-songs min-w-0 flex-1">
           {list || (
             <div className="h-full overflow-y-auto">
-              {splitHeader}
+              {header}
               {emptyNote}
             </div>
           )}
         </div>
-        {scan}
       </div>
-    );
-  }
-
-  return (
-    <>
-      {list || (
-        <div className="h-full overflow-y-auto">
-          {header}
-          {emptyNote}
-        </div>
-      )}
       {scan}
     </>
   );

@@ -59,7 +59,7 @@ export function DialogHost() {
         role="dialog"
         aria-modal="true"
         aria-label={open.title}
-        className="w-[420px] rounded-xl bg-panel p-5 shadow-2xl ring-1 ring-line"
+        className="max-h-[calc(100dvh-16px)] w-[min(420px,calc(100%-16px))] overflow-y-auto rounded-xl bg-panel p-5 shadow-2xl ring-1 ring-line"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === "Escape") close(null);

@@ -120,7 +120,7 @@ export function HomeView() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-6xl space-y-6 px-8 pb-10 pt-6">
+      <div className="mx-auto max-w-6xl space-y-6 px-3 pb-10 pt-6 @min-[500px]/main:px-8">
         <header className="home-in" style={{ animationDelay: "0ms" }}>
           <h1 className="font-display text-[32px] font-semibold leading-tight tracking-tight">{greeting(now.getHours())}</h1>
           <div className="mt-1 text-[13px] text-muted tabular">
@@ -131,7 +131,7 @@ export function HomeView() {
 
         {isEmpty ? (
           <>
-            <div className="home-in" style={{ animationDelay: "50ms" }}>
+            <div className="home-in @container" style={{ animationDelay: "50ms" }}>
               <NowPlayingCard track={status?.track ?? null} playing={status?.state === "playing"} todaySecs={0} tracks={tracks} />
             </div>
             <section
@@ -144,8 +144,8 @@ export function HomeView() {
           </>
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-5 min-[900px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <div className="home-in" style={{ animationDelay: "50ms" }}>
+            <div className="grid grid-cols-1 gap-5 @min-[800px]/main:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <div className="home-in @container" style={{ animationDelay: "50ms" }}>
                 <NowPlayingCard
                   track={status?.track ?? null}
                   playing={status?.state === "playing"}
@@ -195,7 +195,7 @@ export function HomeView() {
             </div>
 
             {hasHistory && (
-              <div className="grid grid-cols-1 gap-5 min-[900px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+              <div className="grid grid-cols-1 gap-5 @min-[760px]/main:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
                 <section className="home-in rounded-2xl bg-panel p-5 ring-1 ring-line" style={{ animationDelay: "150ms" }}>
                   <ListeningChart byDay={stats.weeks8.byDay} range={range} onRangeChange={setRange} />
                 </section>
@@ -259,7 +259,7 @@ function NowPlayingCard({
 
   return (
     <section
-      className="relative flex h-full flex-col justify-between gap-6 overflow-hidden rounded-2xl p-6 ring-1 ring-line sm:flex-row sm:items-center"
+      className="relative flex h-full flex-col justify-between gap-6 overflow-hidden rounded-2xl p-6 ring-1 ring-line @min-[420px]:flex-row @min-[420px]:items-center"
       style={{
         background: `linear-gradient(135deg, ${tint(heroTone, 24)} 0%, ${tint(heroTone, 10)} 100%)`,
       }}

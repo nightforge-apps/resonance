@@ -30,13 +30,18 @@ function NavItem({
   const active = !nowPlaying && match.includes(current.kind);
   return (
     <div
-      onClick={() => setView(view)}
-      className={`group flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] transition-colors duration-200 ${
+      className={`group flex w-full items-center rounded-lg pr-2 text-[13.5px] transition-colors duration-200 ${
         active ? "bg-hover font-semibold text-fg" : "text-muted hover:text-fg"
       }`}
     >
-      <span className={`transition-colors duration-200 ${active ? "text-accent" : ""}`}>{icon}</span>
-      <span className="flex-1">{label}</span>
+      <button
+        onClick={() => setView(view)}
+        aria-current={active || undefined}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-2 pl-3 text-left"
+      >
+        <span className={`transition-colors duration-200 ${active ? "text-accent" : ""}`}>{icon}</span>
+        <span>{label}</span>
+      </button>
       {trailing}
     </div>
   );
@@ -90,7 +95,7 @@ function BottomBar() {
   const badge = useDownloadsBadge();
   const on = (kind: View["kind"]) => !nowPlaying && view.kind === kind;
   return (
-    <div className="flex flex-col gap-1.5 border-t border-line/60 px-2 py-2">
+    <div className="sidebar-footer flex shrink-0 flex-col gap-1.5 border-t border-line/60 px-2 py-2">
       <button
         onClick={() => api.openUrl(DONATE_URL).catch((e) => usePlayer.getState().pushToast("error", String(e)))}
         aria-label="Donate me"
@@ -98,7 +103,7 @@ function BottomBar() {
         className="group flex h-8 w-full items-center justify-center gap-2 rounded-lg text-[12.5px] font-medium text-fg ring-1 ring-line/70 transition-colors duration-200 hover:bg-hover"
       >
         <Heart size={15} className="text-[#ef5b8a] transition-transform duration-200 group-hover:scale-110" />
-        Donate me
+        <span>Donate me</span>
       </button>
       <div className="flex items-center gap-1">
         {!isMicrosoftStore && (
@@ -119,10 +124,18 @@ function BottomBar() {
   );
 }
 
-export function Sidebar() {
+export function Sidebar({ open, onNavigate }: { open: boolean; onNavigate: () => void }) {
   return (
-    <nav className="skin-glass np-hide flex w-[236px] shrink-0 flex-col overflow-hidden rounded-xl bg-elev" aria-label="Main">
-      <div className="flex flex-col gap-0.5 px-2 pt-3">
+    <nav
+      id="library-navigation"
+      data-open={open || undefined}
+      className="library-sidebar skin-glass np-hide flex w-[236px] shrink-0 flex-col overflow-hidden rounded-xl bg-elev"
+      aria-label="Main"
+      onClick={(e) => {
+        if (open && (e.target as Element).closest('button, [role="button"]')) onNavigate();
+      }}
+    >
+      <div className="library-nav-links max-h-[65%] min-h-0 shrink-0 overflow-y-auto px-2 pt-3">
         <NavItem icon={<House size={18} />} label="Home" view={{ kind: "home" }} match={["home"]} />
         <NavItem icon={<LayoutGrid size={18} />} label="Songs" view={{ kind: "songs" }} match={["songs"]} />
         <NavItem icon={<Music2 size={18} />} label="Tracks" view={{ kind: "tracks" }} match={["tracks", "search"]} />
@@ -140,7 +153,7 @@ export function Sidebar() {
                 e.stopPropagation();
                 openPlaylistEditor(null);
               }}
-              className="rounded-full p-1 text-muted opacity-0 transition-all duration-200 hover:bg-hover hover:text-fg group-hover:opacity-100"
+              className="rounded-full p-1 text-muted opacity-0 transition-all duration-200 hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover:opacity-100"
             >
               <Plus size={15} />
             </button>
@@ -151,7 +164,7 @@ export function Sidebar() {
         <NavItem icon={<BarChart3 size={18} />} label="Your stats" view={{ kind: "stats" }} match={["stats"]} />
       </div>
 
-      <div className="mx-4 my-2 h-px bg-line/70" />
+      <div className="library-nav-divider mx-4 my-2 h-px shrink-0 bg-line/70" />
 
       <div className="min-h-0 flex-1">
         <PlaylistNav />

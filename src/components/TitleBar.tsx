@@ -11,7 +11,7 @@ import { saveAppearance } from "../views/settings/Visual";
  * so the window can be dragged (and double-clicked to maximize) from any empty spot — whether
  * maximized or not.
  */
-export function TitleBar({ children }: { children?: ReactNode }) {
+export function TitleBar({ children, navigation }: { children?: ReactNode; navigation?: ReactNode }) {
   const win = getCurrentWindow();
   const [maximized, setMaximized] = useState(false);
 
@@ -24,12 +24,13 @@ export function TitleBar({ children }: { children?: ReactNode }) {
 
   return (
     <div data-tauri-drag-region className="flex h-11 shrink-0 select-none items-center">
-      <div data-tauri-drag-region className="flex h-full min-w-0 flex-1 items-center gap-2.5 pl-4">
-        <img data-tauri-drag-region src={logo} alt="" draggable={false} className="h-[18px] w-[18px] shrink-0" />
-        <span data-tauri-drag-region className="text-[12.5px] font-semibold tracking-wide text-muted">
+      <div data-tauri-drag-region className="flex h-full min-w-0 flex-1 items-center gap-2 pl-2 sm:gap-2.5 sm:pl-4">
+        {navigation}
+        <img data-tauri-drag-region src={logo} alt="" draggable={false} className="hidden h-[18px] w-[18px] shrink-0 sm:block" />
+        <span data-tauri-drag-region className="hidden text-[12.5px] font-semibold tracking-wide text-muted sm:inline">
           Undertone
         </span>
-        <div data-tauri-drag-region className="flex h-full min-w-0 flex-1 items-center pl-6">
+        <div data-tauri-drag-region className="flex h-full min-w-0 flex-1 items-center pr-2 sm:pl-6">
           {children}
           <div data-tauri-drag-region className="h-full flex-1" />
         </div>
@@ -66,7 +67,7 @@ function WinButton({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={`flex h-full w-12 items-center justify-center text-muted transition-colors duration-150 ${
+      className={`flex h-full w-8 items-center justify-center text-muted transition-colors duration-150 sm:w-12 ${
         danger ? "hover:bg-[#c42b1c] hover:text-white" : "hover:bg-hover hover:text-fg"
       }`}
     >

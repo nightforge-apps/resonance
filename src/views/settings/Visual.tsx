@@ -74,7 +74,7 @@ export function VisualSettings({ settings }: { settings: Settings }) {
             />
           </Row>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 @min-[600px]/main:grid-cols-4">
             {PRESETS.map((p) => (
               <PresetCard
                 key={p.id}
@@ -173,7 +173,7 @@ export function VisualSettings({ settings }: { settings: Settings }) {
       </Section>
 
       <Section title="Playlist page" description="How a playlist's page is laid out.">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 @min-[560px]/main:grid-cols-2">
           <LayoutCard
             value="classic"
             current={a.playlistLayout}
@@ -451,7 +451,7 @@ function BackgroundSettings({ a, dark }: { a: Appearance; dark: boolean }) {
         <>
           <div className="flex flex-wrap items-start gap-5">
             <SkinPreview backdrop={bg} />
-            <div className="min-w-[240px] flex-1 space-y-3">
+            <div className="min-w-0 flex-[1_1_240px] space-y-3">
               <Row label="Show it on">
                 <Segmented
                   value={a.backgroundScope}
@@ -514,7 +514,7 @@ function BackgroundSettings({ a, dark }: { a: Appearance; dark: boolean }) {
 function SkinPreview({ backdrop }: { backdrop: BackdropOptions }) {
   const line = (w: string, cls = "bg-fg/80") => <div className={`h-1.5 rounded-full ${cls}`} style={{ width: w }} />;
   return (
-    <div className="relative isolate aspect-video w-[300px] shrink-0 overflow-hidden rounded-lg bg-bg ring-1 ring-line">
+    <div className="relative isolate aspect-video w-full max-w-[300px] shrink-0 overflow-hidden rounded-lg bg-bg ring-1 ring-line">
       <Backdrop backdrop={backdrop} place="page" scrim="bg" className="absolute inset-0 -z-10" />
       <div className="flex h-full flex-col gap-1.5 p-1.5">
         <div className="flex min-h-0 flex-1 gap-1.5">

@@ -110,7 +110,7 @@ export function PlaylistEditorHost() {
         role="dialog"
         aria-modal="true"
         aria-label={isNew ? "Create playlist" : "Edit details"}
-        className="max-h-[calc(100vh-32px)] w-[600px] overflow-y-auto rounded-2xl bg-panel p-6 shadow-2xl ring-1 ring-line"
+        className="max-h-[calc(100dvh-16px)] w-[min(600px,calc(100%-16px))] overflow-y-auto rounded-2xl bg-panel p-4 shadow-2xl ring-1 ring-line sm:p-6"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === "Escape") close();
@@ -124,12 +124,12 @@ export function PlaylistEditorHost() {
             <X size={18} />
           </button>
         </div>
-        <div className="flex gap-5">
-          <div className="shrink-0">
+        <div className="flex flex-col gap-4 min-[480px]:flex-row min-[480px]:gap-5">
+          <div className="shrink-0 self-start">
             <button
               onClick={pickPhoto}
               disabled={!!importing}
-              className="group relative block h-[180px] w-[180px] overflow-hidden rounded-lg shadow-xl"
+              className="group relative block size-28 overflow-hidden rounded-lg shadow-xl min-[480px]:size-[180px]"
               aria-label="Choose photo"
               title="A picture, GIF or short video (up to 10 s)"
             >
@@ -250,7 +250,7 @@ function BackgroundSection({
         </div>
       </div>
       {background && (
-        <div className="flex gap-4">
+        <div className="flex flex-col gap-4 min-[540px]:flex-row">
           <div className="relative h-[132px] w-[236px] shrink-0 overflow-hidden rounded-lg bg-elev ring-1 ring-line">
             <Backdrop backdrop={background} place="page" scrim="elev" />
             <div className="relative px-3 pt-6">

@@ -1,5 +1,6 @@
 import { isMicrosoftStore } from "./lib/edition";
-﻿import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Menu } from "lucide-react";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -142,12 +143,30 @@ function MainView() {
 
 export default function App() {
   const searchRef = useRef<HTMLInputElement>(null);
+  const navToggle = useRef<HTMLButtonElement>(null);
+  const [navOpen, setNavOpen] = useState(false);
   const viewKey = useUi((s) => JSON.stringify(s.view));
   const art = useArtColors();
   useAppearance(art.playing);
   const showAmbient = usePlayer((s) => s.settings?.appearance.ambient ?? true);
   const backgrounds = useBackgrounds();
   const nowPlaying = useUi((s) => s.nowPlaying);
+
+  useEffect(() => {
+    setNavOpen(false);
+  }, [viewKey, nowPlaying]);
+
+  useEffect(() => {
+    if (!navOpen) return;
+    document.querySelector<HTMLButtonElement>("#library-navigation button")?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setNavOpen(false);
+      navToggle.current?.focus();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [navOpen]);
 
   // The app background shows through the main surfaces (index.css), and the library underneath
   // must not show through Now Playing.
@@ -195,12 +214,27 @@ export default function App() {
   return (
     <div className={`relative isolate flex h-full flex-col text-fg ${backgrounds.skin ? "" : "bg-bg"}`}>
       {backgrounds.skin && <Backdrop backdrop={backgrounds.skin} place="app" scrim="bg" className="absolute inset-0 -z-10" />}
-      <TitleBar>
+      <TitleBar
+        navigation={
+          <button
+            ref={navToggle}
+            aria-label="Navigation"
+            aria-controls="library-navigation"
+            aria-expanded={navOpen}
+            title="Navigation"
+            className="compact-nav-toggle h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
+            onClick={() => setNavOpen((open) => !open)}
+          >
+            <Menu size={19} />
+          </button>
+        }
+      >
         <NavSearch ref={searchRef} />
       </TitleBar>
       <div className="relative flex min-h-0 flex-1 gap-2 px-2">
-        <Sidebar />
-        <main className="skin-glass np-hide relative min-w-0 flex-1 overflow-hidden rounded-xl bg-elev">
+        {navOpen && <div className="compact-nav-scrim" onClick={() => setNavOpen(false)} />}
+        <Sidebar open={navOpen} onNavigate={() => setNavOpen(false)} />
+        <main className="skin-glass np-hide @container/main relative min-w-0 flex-1 overflow-hidden rounded-xl bg-elev">
           {backgrounds.page ? (
             <Backdrop backdrop={backgrounds.page} place="page" scrim="elev" />
           ) : (

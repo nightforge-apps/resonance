@@ -53,8 +53,8 @@ export function Seekbar({ compact = false }: { compact?: boolean }) {
   const frac = duration > 0 ? Math.min(1, shown / duration) : 0;
 
   return (
-    <div className={`flex w-full items-center gap-3 ${compact ? "text-[11px]" : "text-[11.5px]"}`}>
-      <span className="tabular w-11 text-right text-muted">{fmtTime(shown)}</span>
+    <div className={`flex w-full min-w-0 items-center gap-1.5 sm:gap-3 ${compact ? "text-[11px]" : "text-[11.5px]"}`}>
+      <span className="tabular w-7 shrink-0 text-right text-muted sm:w-11">{fmtTime(shown)}</span>
       <div
         ref={barRef}
         className="group relative flex h-4 flex-1 cursor-pointer items-center"
@@ -87,7 +87,7 @@ export function Seekbar({ compact = false }: { compact?: boolean }) {
           </div>
         )}
       </div>
-      <span className="tabular w-11 text-muted">{fmtTime(duration)}</span>
+      <span className="tabular w-7 shrink-0 text-muted sm:w-11">{fmtTime(duration)}</span>
     </div>
   );
 }
