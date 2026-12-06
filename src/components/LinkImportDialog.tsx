@@ -122,7 +122,7 @@ export function LinkImportHost() {
         role="dialog"
         aria-modal="true"
         aria-label="Import from link"
-        className="w-[520px] rounded-xl bg-panel p-5 shadow-2xl ring-1 ring-line"
+        className="max-h-[calc(100dvh-16px)] w-[min(520px,calc(100%-16px))] overflow-y-auto rounded-xl bg-panel p-5 shadow-2xl ring-1 ring-line"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === "Escape") close();

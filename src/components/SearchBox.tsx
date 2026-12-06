@@ -28,7 +28,7 @@ export const NavSearch = forwardRef<HTMLInputElement>(function NavSearch(_, ref)
   }, [q]);
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex w-full min-w-0 max-w-[440px] items-center gap-1">
       <button
         aria-label="Back"
         title="Back (Alt+←)"
@@ -47,7 +47,7 @@ export const NavSearch = forwardRef<HTMLInputElement>(function NavSearch(_, ref)
       >
         <ChevronRight size={17} />
       </button>
-      <div className="relative ml-2 w-[min(380px,40vw)]">
+      <div className="relative ml-1 min-w-0 flex-1 sm:ml-2">
         <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
         <input
           ref={ref}
@@ -59,9 +59,11 @@ export const NavSearch = forwardRef<HTMLInputElement>(function NavSearch(_, ref)
               (e.target as HTMLInputElement).blur();
             }
           }}
-          placeholder="Search library (Ctrl+F)"
+          aria-label="Search library"
+          title="Search library (Ctrl+F)"
+          placeholder="Search"
           spellCheck={false}
-          className="h-7 w-full rounded-md bg-panel pl-8 pr-14 text-[12.5px] text-fg outline-none ring-1 ring-line placeholder:text-faint focus:ring-accent"
+          className="h-7 w-full rounded-md bg-panel pl-8 pr-6 text-[12.5px] text-fg outline-none ring-1 ring-line placeholder:text-faint focus:ring-accent sm:pr-14"
         />
         {q ? (
           <button
@@ -77,7 +79,7 @@ export const NavSearch = forwardRef<HTMLInputElement>(function NavSearch(_, ref)
             aria-label="Open command palette (Ctrl+K)"
             title="Command palette (Ctrl+K)"
             onClick={() => useUi.getState().setCommandPaletteOpen(true)}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded bg-bg px-1.5 py-0.5 text-[10.5px] font-medium text-faint ring-1 ring-line transition-colors hover:bg-hover hover:text-fg"
+            className="absolute right-1.5 top-1/2 hidden -translate-y-1/2 rounded bg-bg px-1.5 py-0.5 text-[10.5px] font-medium text-faint ring-1 ring-line transition-colors hover:bg-hover hover:text-fg sm:block"
           >
             Ctrl K
           </button>

@@ -113,7 +113,7 @@ export function SettingsView() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 px-8 py-6 animate-in">
+    <div className="mx-auto max-w-3xl space-y-5 px-3 py-6 animate-in @min-[500px]/main:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-[28px] font-semibold">Settings</h1>
         <Segmented<Tab>
@@ -236,7 +236,7 @@ export function SettingsView() {
                 step={1}
                 value={settings.crossfade}
                 aria-label="Crossfade length"
-                className="slider w-56"
+                className="slider min-w-0 w-56"
                 style={{ ["--fill" as string]: `${(settings.crossfade / 10) * 100}%` }}
                 onChange={(e) => patch({ crossfade: parseFloat(e.target.value) })}
               />

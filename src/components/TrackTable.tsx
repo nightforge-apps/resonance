@@ -13,17 +13,17 @@ import { trackMenuItems } from "./trackMenu";
 export type Column = "index" | "title" | "artist" | "album" | "year" | "genre" | "quality" | "duration" | "added";
 type GridCol = Column | "loved";
 
-const COL_DEF: Record<GridCol, { label: string; width: string; align?: "right" }> = {
-  index: { label: "#", width: "48px", align: "right" },
-  title: { label: "Title", width: "minmax(180px,2.2fr)" },
-  artist: { label: "Artist", width: "minmax(120px,1.4fr)" },
-  album: { label: "Album", width: "minmax(120px,1.4fr)" },
-  year: { label: "Year", width: "60px" },
-  genre: { label: "Genre", width: "minmax(80px,0.8fr)" },
-  quality: { label: "Quality", width: "112px" },
+const COL_DEF: Record<GridCol, { label: string; width: string; minTableWidth?: number; align?: "right" }> = {
+  index: { label: "#", width: "clamp(24px,5%,48px)", align: "right" },
+  title: { label: "Title", width: "minmax(0,2.2fr)" },
+  artist: { label: "Artist", width: "minmax(0,1.4fr)", minTableWidth: 440 },
+  album: { label: "Album", width: "minmax(0,1.4fr)", minTableWidth: 610 },
+  year: { label: "Year", width: "48px", minTableWidth: 840 },
+  genre: { label: "Genre", width: "minmax(0,0.8fr)", minTableWidth: 960 },
+  quality: { label: "Quality", width: "94px", minTableWidth: 730 },
   loved: { label: "", width: "28px" },
-  duration: { label: "Time", width: "64px", align: "right" },
-  added: { label: "Added", width: "96px" },
+  duration: { label: "Time", width: "clamp(42px,8%,64px)", align: "right" },
+  added: { label: "Added", width: "88px", minTableWidth: 840 },
 };
 
 export type SortKey = Exclude<Column, "index" | "quality"> | "quality";
@@ -116,6 +116,7 @@ export function TrackTable({
   emptyText?: string;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [innerSort, setInnerSort] = useState<SortState | null>(defaultSort ?? null);
   const sort = controlledSort !== undefined ? controlledSort : innerSort;
@@ -126,20 +127,18 @@ export function TrackTable({
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [anchor, setAnchor] = useState<number | null>(null);
   const [margin, setMargin] = useState(0);
+  const [width, setWidth] = useState(0);
   const headRef = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
   const currentPath = usePlayer((s) => s.status?.track?.path);
   const playing = usePlayer((s) => s.status?.state === "playing");
 
   const sorted = useMemo(() => (sort ? sortTracks(tracks, sort.key, sort.dir) : tracks), [tracks, sort]);
-  const gridCols: GridCol[] = useMemo(() => {
-    const out: GridCol[] = [...columns];
-    const dur = out.indexOf("duration");
-    if (dur >= 0) out.splice(dur, 0, "loved");
-    else out.push("loved");
-    return out;
-  }, [columns]);
+  const gridCols: GridCol[] = columns.filter((column) => width >= (COL_DEF[column].minTableWidth ?? 0));
+  const durationIndex = gridCols.indexOf("duration");
+  gridCols.splice(durationIndex >= 0 ? durationIndex : gridCols.length, 0, "loved");
   const template = gridCols.map((c) => COL_DEF[c].width).join(" ");
+  const inlineArtist = columns.includes("artist") && !gridCols.includes("artist");
 
   useEffect(() => {
     setSelected(new Set());
@@ -148,14 +147,19 @@ export function TrackTable({
 
   // The list may sit below a header inside the same scroll container.
   useLayoutEffect(() => {
-    const el = listRef.current;
-    if (!el) return;
-    const measure = () => setMargin(el.offsetTop);
+    const parent = parentRef.current;
+    if (!parent) return;
+    const measure = () => {
+      setWidth(parent.clientWidth);
+      setMargin(listRef.current?.offsetTop ?? 0);
+    };
     measure();
     const ro = new ResizeObserver(measure);
-    if (el.parentElement) ro.observe(el.parentElement);
+    ro.observe(parent);
+    if (headerRef.current) ro.observe(headerRef.current);
+    if (headRef.current) ro.observe(headRef.current);
     return () => ro.disconnect();
-  }, [sorted.length > 0]);
+  }, [!!header, sorted.length > 0]);
 
   const virt = useVirtualizer({
     count: sorted.length,
@@ -221,15 +225,15 @@ export function TrackTable({
         }
       }}
     >
-      {header}
+      {header && <div ref={headerRef}>{header}</div>}
       <div
         ref={headRef}
-        className={`sticky top-0 z-10 px-6 transition-[background-color,box-shadow] duration-200 ${
+        className={`sticky top-0 z-10 px-2 transition-[background-color,box-shadow] duration-200 @min-[500px]/main:px-6 ${
           stuck ? "bg-elev/85 shadow-[0_6px_16px_-10px_rgba(0,0,0,0.6)] backdrop-blur-xl" : "bg-transparent"
         }`}
       >
         <div
-          className="grid items-center gap-3 border-b border-line/70 py-2.5 text-[11.5px] font-medium uppercase tracking-wider text-muted"
+          className="grid items-center gap-2 border-b border-line/70 py-2.5 text-[11.5px] font-medium uppercase tracking-wider text-muted @min-[500px]/main:gap-3"
           style={{ gridTemplateColumns: template }}
         >
           {gridCols.map((c) =>
@@ -261,9 +265,10 @@ export function TrackTable({
             return (
               <div
                 key={vi.key}
-                className={`group absolute left-6 right-6 grid items-center gap-3 rounded-md px-0 text-[13.5px] transition-colors duration-150 ${
-                  isSel ? "bg-accent/15" : "hover:bg-hover"
-                }`}
+                aria-current={isCurrent || undefined}
+                className={`group absolute inset-x-2 grid items-center gap-2 rounded-md px-0 text-[13.5px] transition-colors duration-150 @min-[500px]/main:inset-x-6 @min-[500px]/main:gap-3 ${
+                  isCurrent ? "current-track" : isSel ? "bg-accent/15" : "hover:bg-hover"
+                } ${isSel && isCurrent ? "outline outline-accent -outline-offset-1" : ""}`}
                 style={{ top: vi.start - margin, height: vi.size, gridTemplateColumns: template }}
                 onClick={(e) => onRowClick(e, vi.index)}
                 onDoubleClick={() => onPlay(sorted, vi.index)}
@@ -277,6 +282,7 @@ export function TrackTable({
                     index={vi.index}
                     numbering={numbering}
                     isCurrent={isCurrent}
+                    inlineArtist={inlineArtist}
                     playing={playing}
                     onPlay={() => onPlay(sorted, vi.index)}
                   />
@@ -306,6 +312,7 @@ function Cell({
   index,
   numbering,
   isCurrent,
+  inlineArtist,
   playing,
   onPlay,
 }: {
@@ -314,6 +321,7 @@ function Cell({
   index: number;
   numbering: "row" | "track";
   isCurrent: boolean;
+  inlineArtist: boolean;
   playing: boolean;
   onPlay: () => void;
 }) {
@@ -334,7 +342,12 @@ function Cell({
         </span>
       );
     case "title":
-      return <span className={`truncate ${isCurrent ? "font-medium text-accent" : ""}`}>{t.title}</span>;
+      return (
+        <div className="min-w-0 leading-tight">
+          <div className={`truncate ${isCurrent ? "font-semibold" : ""}`}>{t.title}</div>
+          {inlineArtist && <div className="truncate text-[11px] text-muted">{t.artist || t.albumArtist}</div>}
+        </div>
+      );
     case "artist":
       return <span className="truncate text-muted">{t.artist || t.albumArtist}</span>;
     case "album":

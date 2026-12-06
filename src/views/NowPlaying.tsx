@@ -44,7 +44,7 @@ export function NowPlaying() {
 
   return (
     <div
-      className={`absolute inset-0 z-40 overflow-hidden transition-colors duration-700 animate-in ${custom === "app" ? "" : "bg-bg"}`}
+      className={`now-playing-overlay absolute inset-0 z-40 overflow-hidden transition-colors duration-700 animate-in ${custom === "app" ? "" : "bg-bg"}`}
       style={{ backgroundColor: color && !custom ? `color-mix(in srgb, ${color} ${Math.round(38 * tint)}%, var(--c-bg))` : undefined }}
       role="dialog"
       aria-label="Now playing"
@@ -65,7 +65,7 @@ export function NowPlaying() {
         onClick={close}
         aria-label="Close now playing"
         title="Close (Esc / F)"
-        className="absolute right-5 top-4 z-10 rounded-full bg-black/20 p-2 text-fg/80 backdrop-blur hover:bg-black/35 hover:text-fg"
+        className="absolute right-3 top-2 z-10 rounded-full bg-black/20 p-2 text-fg/80 backdrop-blur hover:bg-black/35 hover:text-fg sm:right-5 sm:top-4"
       >
         <ChevronDown size={20} />
       </button>
@@ -77,27 +77,27 @@ export function NowPlaying() {
         </div>
       ) : (
         // Centred, but never cut off at the top when the window is too short: then it scrolls.
-        <div className="relative flex h-full items-center-safe justify-center gap-[5vw] overflow-y-auto px-[6vw] py-10">
+        <div className="relative flex h-full flex-col items-center justify-start gap-5 overflow-y-auto px-4 py-10 min-[760px]:flex-row min-[760px]:items-center-safe min-[760px]:justify-center min-[760px]:gap-[5vw] min-[760px]:px-[6vw]">
           <Cover
             coverId={coverId}
             motionId={motionId}
             motion="nowPlaying"
             size="full"
-            className="aspect-square h-auto w-[min(56vh,40vw)] shrink-0 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.65)]"
+            className="aspect-square h-auto w-[min(42vh,48vw)] shrink-0 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.65)] min-[760px]:w-[min(56vh,36vw)]"
             rounded="rounded-xl"
             iconSize={96}
           />
-          <div className="flex min-w-0 max-w-[560px] flex-1 flex-col">
+          <div className="flex w-full min-w-0 max-w-[560px] shrink-0 flex-col min-[760px]:flex-1">
             <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-fg/60">Now playing</div>
             <h1 className="mt-2 line-clamp-2 font-display text-[clamp(26px,3.4vw,46px)] font-bold leading-[1.1]">{track.title}</h1>
             <button
-              className="mt-2 self-start truncate text-left text-[clamp(15px,1.5vw,20px)] font-medium text-fg/85 hover:underline"
+              className="mt-2 max-w-full self-start truncate text-left text-[clamp(15px,1.5vw,20px)] font-medium text-fg/85 hover:underline"
               onClick={() => setView({ kind: "search", q: displayArtist(track) })}
             >
               {displayArtist(track)}
             </button>
             {track.album && (
-              <div className="mt-0.5 self-start truncate text-left text-[14px] text-fg/60">
+              <div className="mt-0.5 max-w-full self-start truncate text-left text-[14px] text-fg/60">
                 {track.album}
                 {track.year ? ` · ${track.year}` : ""}
               </div>
@@ -106,7 +106,7 @@ export function NowPlaying() {
             <div className="mt-8">
               <Seekbar />
             </div>
-            <div className="mt-3 flex items-center justify-between">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <TransportControls big />
               <VolumeControl width="w-32" />
             </div>

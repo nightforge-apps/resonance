@@ -1,5 +1,5 @@
 import { isMicrosoftStore } from "../lib/edition";
-import { AudioWaveform, Download, ListMusic, Maximize2, Mic2, Moon, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume1, Volume2, VolumeX } from "lucide-react";
+import { AudioWaveform, Download, Ellipsis, ListMusic, Maximize2, Mic2, Moon, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume1, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { api } from "../lib/api";
 import type { EffectSettings } from "../lib/types";
@@ -73,7 +73,7 @@ export function TransportControls({ big = false }: { big?: boolean }) {
   const RepeatIcon = queue.repeat === "one" ? Repeat1 : Repeat;
   const ic = big ? 20 : 17;
   return (
-    <div className={`flex items-center ${big ? "gap-4" : "gap-2"}`}>
+    <div className={`flex items-center ${big ? "gap-4" : "gap-0.5 sm:gap-2"}`}>
       <IconButton label="Shuffle (S)" active={queue.shuffle} onClick={() => api.setShuffle(!queue.shuffle)}>
         <Shuffle size={ic - 1} />
       </IconButton>
@@ -176,7 +176,7 @@ function EffectsButton() {
         <AudioWaveform size={16} />
       </IconButton>
       {open && (
-        <div className="absolute bottom-full right-0 z-50 mb-2 w-72 rounded-xl bg-panel p-4 text-left shadow-xl ring-1 ring-line">
+        <div className="player-effects absolute bottom-full right-0 z-50 mb-2 w-72 rounded-xl bg-panel p-4 text-left shadow-xl ring-1 ring-line">
           <div className="text-[13px] font-semibold">Effects</div>
           <div className="mt-3 flex gap-1.5">
             {EFFECT_PRESETS.map((p) => {
@@ -309,6 +309,29 @@ function GoalButton() {
 }
 
 export function PlayerBar() {
+  const [extrasOpen, setExtrasOpen] = useState(false);
+  const extras = useRef<HTMLDivElement>(null);
+  const extrasToggle = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!extrasOpen) return;
+    const down = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (!extras.current?.contains(target) && !extrasToggle.current?.contains(target)) setExtrasOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setExtrasOpen(false);
+      extrasToggle.current?.querySelector("button")?.focus();
+    };
+    window.addEventListener("pointerdown", down);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("pointerdown", down);
+      window.removeEventListener("keydown", key);
+    };
+  }, [extrasOpen]);
+
   // When stopped (e.g. right after launch) show the restored queue's current track.
   const track = usePlayer(
     (s) => s.status?.track ?? s.queue.items.find((i) => i.uid === s.queue.currentUid)?.track ?? null,
@@ -328,15 +351,15 @@ export function PlayerBar() {
   const setLyricsOpen = useUi((s) => s.setLyricsOpen);
 
   return (
-    <div className="skin-clear grid h-[84px] shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)] items-center gap-4 bg-bg px-4">
-      <div className="flex min-w-0 items-center gap-3">
+    <div className="player-bar skin-clear relative grid shrink-0 items-center bg-bg">
+      <div className="player-track flex min-w-0 items-center gap-2 sm:gap-3">
         <button
           className="group relative shrink-0"
           onClick={toggleNowPlaying}
           aria-label="Open now playing"
           title="Now playing (F)"
         >
-          <Cover coverId={coverId} motionId={motionId} motion="tile" className="h-14 w-14 shadow-md" iconSize={22} />
+          <Cover coverId={coverId} motionId={motionId} motion="tile" className="player-cover h-14 w-14 shadow-md" iconSize={22} />
           {track && (
             <span className="absolute inset-0 flex items-center justify-center rounded-md bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
               <Maximize2 size={16} className="text-white" />
@@ -356,7 +379,7 @@ export function PlayerBar() {
               >
                 {displayArtist(track)}
               </button>
-              <div className="mt-0.5">
+              <div className="player-format mt-0.5">
                 <FormatBadge />
               </div>
             </>
@@ -366,24 +389,38 @@ export function PlayerBar() {
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col items-center gap-1">
+      <div className="player-transport flex justify-center">
         <TransportControls />
+      </div>
+      <div className="player-seek min-w-0">
         <Seekbar />
       </div>
 
-      <div className="flex items-center justify-end gap-1">
+      <div ref={extrasToggle} className="player-extras-toggle">
+        <button
+          aria-label="More playback controls"
+          aria-expanded={extrasOpen}
+          aria-controls="playback-controls"
+          title="More playback controls"
+          onClick={() => setExtrasOpen(!extrasOpen)}
+          className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
+        >
+          <Ellipsis size={20} />
+        </button>
+      </div>
+      <div ref={extras} id="playback-controls" data-open={extrasOpen || undefined} className="player-extras flex items-center justify-end gap-1">
         <GoalButton />
-        <IconButton label="Now playing (F)" active={nowPlaying} onClick={toggleNowPlaying}>
+        <IconButton label="Now playing (F)" active={nowPlaying} onClick={() => { toggleNowPlaying(); setExtrasOpen(false); }}>
           <Maximize2 size={16} />
         </IconButton>
-        <IconButton label="Lyrics (L)" active={lyricsOpen} onClick={() => setLyricsOpen(!lyricsOpen)}>
+        <IconButton label="Lyrics (L)" active={lyricsOpen} onClick={() => { setLyricsOpen(!lyricsOpen); setExtrasOpen(false); }}>
           <Mic2 size={16} />
         </IconButton>
         <EffectsButton />
         <SleepButton />
         {!isMicrosoftStore && (
           <div className="relative">
-            <IconButton label="Downloads" active={downloadsOpen} onClick={toggleDownloads}>
+            <IconButton label="Downloads" active={downloadsOpen} onClick={() => { toggleDownloads(); setExtrasOpen(false); }}>
               <Download size={17} />
             </IconButton>
             {downloadsBadge > 0 && (
@@ -393,7 +430,7 @@ export function PlayerBar() {
             )}
           </div>
         )}
-        <IconButton label="Queue (Q)" active={queueOpen || view.kind === "queue"} onClick={toggleQueue}>
+        <IconButton label="Queue (Q)" active={queueOpen || view.kind === "queue"} onClick={() => { toggleQueue(); setExtrasOpen(false); }}>
           <ListMusic size={18} />
         </IconButton>
         <VolumeControl />
