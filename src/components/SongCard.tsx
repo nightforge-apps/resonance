@@ -37,9 +37,10 @@ export const SongCard = memo(function SongCard({
   return (
     <div
       data-motion-hover
+      aria-current={isCurrent || undefined}
       className={`group min-w-0 cursor-pointer select-none rounded-lg p-2.5 transition-colors duration-200 ${
-        selected ? "bg-accent/15 ring-1 ring-accent/50" : "hover:bg-hover"
-      }`}
+        isCurrent ? "current-track" : selected ? "bg-accent/15 ring-1 ring-accent/50" : "hover:bg-hover"
+      } ${selected && isCurrent ? "outline outline-accent -outline-offset-1" : ""}`}
       onClick={click}
       onContextMenu={(e) => (onContextMenu ? onContextMenu(e) : openMenu(e, trackMenuItems([track], { playAll: onPlay })))}
       title={`${track.title} — ${displayArtist(track)}`}
@@ -86,8 +87,8 @@ export const SongCard = memo(function SongCard({
           )}
         </span>
       </div>
-      <div className={`mt-2.5 flex items-center gap-1.5 truncate text-[13.5px] font-medium ${isCurrent ? "text-accent" : ""}`}>
-        {isCurrent && <AudioLines size={14} className={`shrink-0 ${playing ? "animate-pulse" : ""}`} />}
+      <div className={`mt-2.5 flex items-center gap-1.5 truncate text-[13.5px] ${isCurrent ? "font-semibold" : "font-medium"}`}>
+        {isCurrent && <AudioLines size={14} className={`shrink-0 text-accent ${playing ? "animate-pulse" : ""}`} />}
         <span className="truncate">{track.title}</span>
       </div>
       <div className="truncate text-[12.5px] text-muted">{displayArtist(track)}</div>

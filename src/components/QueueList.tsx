@@ -62,6 +62,7 @@ export function QueueList({ compact = false, header }: { compact?: boolean; head
             <TrackRow
               track={t}
               dimmed={isPast}
+              isCurrent={isCur}
               onPlay={() => api.playQueueItem(item.uid)}
               onMenu={menu}
               trailing={
