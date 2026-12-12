@@ -254,6 +254,9 @@ export function SettingsView() {
 
           <Section title="Behavior" description="Theme, colours and layout are on the Visual tab.">
             <div className="space-y-4">
+              <Row label="Pause for other apps and resume when quiet">
+                <Toggle label="Pause for other apps" checked={settings.autoPause} onChange={(v) => patch({ autoPause: v })} />
+              </Row>
               <Row label="Close button minimizes to tray">
                 <Toggle label="Close to tray" checked={settings.closeToTray} onChange={(v) => patch({ closeToTray: v })} />
               </Row>

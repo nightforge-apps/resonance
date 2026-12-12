@@ -131,6 +131,7 @@ export interface Settings {
   replayGainPreamp: number;
   /** Seconds of crossfade between songs; 0 = off (gapless). */
   crossfade: number;
+  autoPause: boolean;
   /** Daily listening goal in minutes; 0 = off. */
   listeningGoalMin: number;
   theme: "dark" | "light" | "system";

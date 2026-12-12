@@ -99,8 +99,9 @@ impl SleepTimer {
                 let playing = self.engine.status().state == PlayState::Playing;
                 if left.is_zero() {
                     *self.mode.lock() = Mode::Off;
+                    // Also cancel a pending automatic resume when another app has paused us.
+                    self.engine.send(Command::Pause);
                     if playing {
-                        self.engine.send(Command::Pause);
                         // Let the pause take effect before the volume comes back.
                         std::thread::sleep(Duration::from_millis(400));
                     }

@@ -347,6 +347,7 @@ pub struct SettingsPatch {
     pub phone_sync: Option<crate::settings::PhoneSyncSettings>,
     pub replay_gain: Option<ReplayGainMode>,
     pub replay_gain_preamp: Option<f64>,
+    pub auto_pause: Option<bool>,
     pub crossfade: Option<f64>,
     pub listening_goal_min: Option<u32>,
     pub appearance: Option<crate::settings::Appearance>,
@@ -392,6 +393,9 @@ pub fn update_settings(app: AppHandle, state: State<'_, AppState>, patch: Settin
         if let Some(v) = patch.replay_gain_preamp {
             s.replay_gain_preamp = v.clamp(-15.0, 15.0);
         }
+        if let Some(v) = patch.auto_pause {
+            s.auto_pause = v;
+        }
         if let Some(v) = patch.crossfade.filter(|v| v.is_finite()) {
             s.crossfade = v.clamp(0.0, MAX_CROSSFADE);
         }
@@ -425,6 +429,9 @@ pub fn update_settings(app: AppHandle, state: State<'_, AppState>, patch: Settin
                 crate::island::close(&app);
             }
         });
+    }
+    if patch.auto_pause.is_some() {
+        state.engine.auto_pause.store(s.auto_pause, std::sync::atomic::Ordering::Relaxed);
     }
     if crossfade_changed {
         state.engine.send(Command::SetCrossfade(s.crossfade));
@@ -1284,6 +1291,7 @@ pub async fn import_backup(app: AppHandle, state: State<'_, AppState>, path: Str
         s.volume = from.volume.clamp(0.0, 1.0);
         s.replay_gain = from.replay_gain;
         s.replay_gain_preamp = from.replay_gain_preamp;
+        s.auto_pause = from.auto_pause;
         s.crossfade = from.crossfade.clamp(0.0, MAX_CROSSFADE);
         s.theme = from.theme.clone();
         s.close_to_tray = from.close_to_tray;
@@ -1294,6 +1302,7 @@ pub async fn import_backup(app: AppHandle, state: State<'_, AppState>, path: Str
     state.engine.set_volume(s.volume);
     state.engine.set_eq(s.eq.clone());
     state.engine.send(Command::SetReplayGain { mode: s.replay_gain, preamp_db: s.replay_gain_preamp });
+    state.engine.auto_pause.store(s.auto_pause, std::sync::atomic::Ordering::Relaxed);
     state.engine.send(Command::SetCrossfade(s.crossfade));
     state.library.set_watching(s.watch_folders);
     let _ = app.emit("settings:changed", &s);

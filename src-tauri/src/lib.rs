@@ -1,4 +1,5 @@
 ﻿pub mod audio;
+mod audio_focus;
 pub mod backup;
 pub mod commands;
 pub mod hotkeys;
@@ -411,6 +412,7 @@ pub fn run() {
                 (soulseek, finder, youtube)
             };
 
+            audio_focus::start(&engine, s.auto_pause);
             let sleep = sleep::SleepTimer::new(engine.clone(), app.handle().clone());
             island::set_click_through(s.island_options.click_through);
             if s.island {
