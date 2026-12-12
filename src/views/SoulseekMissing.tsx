@@ -39,7 +39,7 @@ function Tag({ children, tone }: { children: string; tone: "accent" | "muted" })
   );
 }
 
-export function JobStatus({ job }: { job: SlskJob }) {
+export function JobStatus({ job, wide = false }: { job: SlskJob; wide?: boolean }) {
   if (job.state === "done")
     return (
       <span className="inline-flex shrink-0 items-center gap-1 text-[12px] text-ok">
@@ -55,17 +55,17 @@ export function JobStatus({ job }: { job: SlskJob }) {
         </button>
       </span>
     );
-  const pct = job.size > 0 ? Math.round((job.bytes / job.size) * 100) : 0;
+  const pct = job.size > 0 ? Math.min(100, Math.round((job.bytes / job.size) * 100)) : 0;
   return (
-    <span className="inline-flex shrink-0 items-center gap-2 text-[12px] text-muted">
-      <span className="h-1 w-20 overflow-hidden rounded-full bg-hover">
+    <span className={`inline-flex shrink-0 items-center gap-2 text-[12px] text-muted ${wide ? "mt-1 w-full" : ""}`}>
+      <span className={`overflow-hidden rounded-full bg-hover ${wide ? "h-1.5 flex-1" : "h-1 w-20"}`}>
         <span className="block h-full bg-accent transition-[width]" style={{ width: `${job.state === "queued" ? 0 : pct}%` }} />
       </span>
-      <span className="tabular w-[110px]">
-        {job.state === "queued" ? (job.username === YOUTUBE ? "Starting…" : "Waiting for the user…") : `${pct}% · ${mb(job.speed)}/s`}
+      <span className={wide ? "tabular" : "tabular w-[110px]"}>
+        {job.state === "queued" ? (job.username === YOUTUBE ? "Starting…" : "Waiting for peer…") : `${job.size ? pct + "%" : "Downloading"} · ${mb(job.speed)}/s`}
       </span>
-      <button aria-label="Cancel download" title="Cancel" onClick={() => api.slskCancel(job.id).catch(toastErr)} className="rounded p-0.5 text-faint hover:text-fg">
-        <X size={12} />
+      <button aria-label={`Cancel download of ${job.name}`} title="Cancel" onClick={() => api.slskCancel(job.id).catch(toastErr)} className="rounded p-1.5 text-muted hover:bg-hover hover:text-fg">
+        <X size={14} />
       </button>
     </span>
   );

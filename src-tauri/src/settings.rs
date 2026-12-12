@@ -15,6 +15,7 @@ pub struct Settings {
     pub output_mode: OutputMode,
     pub device_id: Option<String>,
     pub volume: f64,
+    pub auto_pause: bool,
     pub replay_gain: ReplayGainMode,
     pub replay_gain_preamp: f64,
     /// Crossfade between songs, in seconds (0 = off: songs follow each other gaplessly).
@@ -376,6 +377,7 @@ impl Default for Settings {
             volume: 0.8,
             replay_gain: ReplayGainMode::Off,
             replay_gain_preamp: 0.0,
+            auto_pause: true,
             crossfade: 0.0,
             listening_goal_min: 30,
             theme: "dark".into(),

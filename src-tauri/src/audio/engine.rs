@@ -5,7 +5,7 @@
 
 use std::collections::VecDeque;
 use std::path::Path;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -30,6 +30,7 @@ pub enum Command {
     PlayItem { uid: u64, start: f64, paused: bool },
     Play,
     Pause,
+    OtherAudio(bool),
     Toggle,
     Stop,
     Seek(f64),
@@ -94,6 +95,7 @@ pub struct EngineConfig {
 pub const MAX_CROSSFADE: f64 = 10.0;
 
 pub struct Engine {
+    pub auto_pause: AtomicBool,
     tx: Sender<Command>,
     pub shared: Arc<EngineShared>,
     pub queue: Arc<Mutex<PlayQueue>>,
@@ -142,6 +144,7 @@ impl Engine {
             pending_pos: 0,
             scratch: Vec::with_capacity(1 << 15),
             fresh: Vec::with_capacity(1 << 15),
+            auto_paused: AutoPause::default(),
             state: PlayState::Stopped,
             eos: false,
             last_emit: Instant::now(),
@@ -157,6 +160,7 @@ impl Engine {
             shared,
             queue,
             status,
+            auto_pause: AtomicBool::new(false),
             volume_slider,
             thread: Mutex::new(Some(thread)),
         })
@@ -164,6 +168,10 @@ impl Engine {
 
     pub fn send(&self, cmd: Command) {
         let _ = self.tx.send(cmd);
+    }
+
+    pub(crate) fn is_playing(&self) -> bool {
+        self.status.lock().state == PlayState::Playing
     }
 
     pub fn status(&self) -> PlayerStatus {
@@ -261,6 +269,7 @@ struct Player {
     pending_pos: usize,
     scratch: Vec<f64>,
     fresh: Vec<f64>,
+    auto_paused: AutoPause,
     state: PlayState,
     /// Decoding finished and nothing follows in the queue.
     eos: bool,
@@ -395,6 +404,31 @@ fn mix_crossfade(tail: &VecDeque<f64>, head: &[f64], channels: usize, dst: &mut 
     }
 }
 
+#[derive(Default)]
+struct AutoPause(Option<u64>);
+
+impl AutoPause {
+    fn action(&mut self, cmd: &Command, state: PlayState, uid: Option<u64>) -> Option<Command> {
+        match cmd {
+            Command::OtherAudio(true) if state == PlayState::Playing => {
+                self.0 = uid;
+                return uid.map(|_| Command::Pause);
+            }
+            Command::OtherAudio(false) => {
+                let paused = self.0.take();
+                if paused.is_some() && paused == uid && state == PlayState::Paused {
+                    return Some(Command::Play);
+                }
+            }
+            // A transport command, including a sleep timer pause, cancels automatic resume.
+            Command::PlayItem { .. } | Command::Play | Command::Pause | Command::Stop | Command::Toggle
+            | Command::Next | Command::Previous | Command::Seek(_) => self.0 = None,
+            _ => {}
+        }
+        None
+    }
+}
+
 impl Player {
     fn run(mut self) {
         loop {
@@ -438,7 +472,10 @@ impl Player {
     // -----------------------------------------------------------------------------------------
 
     fn handle(&mut self, cmd: Command) -> bool {
-        match cmd {
+        let uid = self.segments.front().map(|s| s.item.uid);
+        let action = self.auto_paused.action(&cmd, self.state, uid);
+        match action.unwrap_or(cmd) {
+            Command::OtherAudio(_) => {}
             Command::PlayItem { uid, start, paused } => {
                 let item = self.queue.lock().get(uid).cloned();
                 if let Some(item) = item {
@@ -1151,6 +1188,26 @@ impl Player {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resumes_only_its_own_pause_on_the_same_song() {
+        use PlayState::{Paused, Playing};
+        let mut focus = AutoPause::default();
+        let start = Command::OtherAudio(true);
+        let end = Command::OtherAudio(false);
+        assert!(focus.action(&start, Paused, Some(1)).is_none());
+        assert!(focus.action(&end, Paused, Some(1)).is_none());
+        assert!(matches!(focus.action(&start, Playing, Some(1)), Some(Command::Pause)));
+        assert!(matches!(focus.action(&end, Paused, Some(1)), Some(Command::Play)));
+        assert!(focus.action(&end, Paused, Some(1)).is_none());
+        focus.action(&start, Playing, Some(1));
+        assert!(focus.action(&end, Paused, Some(2)).is_none());
+        for cmd in [Command::Pause, Command::Toggle, Command::Stop, Command::Next, Command::Seek(1.0)] {
+            focus.action(&start, Playing, Some(1));
+            focus.action(&cmd, Paused, Some(1));
+            assert!(focus.action(&end, Paused, Some(1)).is_none());
+        }
+    }
 
     #[test]
     fn crossfade_fades_one_song_out_and_the_next_in() {
