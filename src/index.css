@@ -267,12 +267,6 @@ button,
     flex-direction: row;
     padding-block: 4px;
   }
-  .sidebar-footer > button {
-    width: 32px;
-  }
-  .sidebar-footer > button span {
-    display: none;
-  }
   .sidebar-footer > div {
     flex: 1;
   }

@@ -507,7 +507,6 @@ pub fn run() {
             commands::save_eq_preset,
             commands::delete_eq_preset,
             commands::import_autoeq,
-            commands::open_url,
             commands::show_main_window,
             commands::island_main_away,
             commands::island_set_bounds,
