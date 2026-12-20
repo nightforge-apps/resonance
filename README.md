@@ -29,9 +29,6 @@ Windows 10 if it's missing.
 The Windows 0.7.26 installer may show "Windows protected your PC" or "Unknown publisher".
 See the [Windows code signing policy](docs/windows-code-signing.md).
 
-Undertone is free. If you'd like to support it, you can donate on
-[Kisa](https://www.kisa.ge/donate/zhg15pbjbz); the **Donate** button in the app opens the same page.
-
 ## Features
 
 **Audio engine (Rust)**

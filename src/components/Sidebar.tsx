@@ -1,12 +1,7 @@
 import { isMicrosoftStore } from "../lib/edition";
 import { ArrowDownToLine, BarChart3, Download, FolderTree, Heart, House, LayoutGrid, ListMusic, ListOrdered, Music2, Plus, Settings2, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
-import { api } from "../lib/api";
-import { usePlayer } from "../store/player";
 import { useUi, type View } from "../store/ui";
-
-/** Where the Donate button points: the developer's page on Kisa (kisa.ge), a Georgian donation site. */
-export const DONATE_URL = "https://www.kisa.ge/donate/zhg15pbjbz";
 import { openPlaylistEditor } from "./PlaylistEditor";
 import { PlaylistNav } from "./PlaylistNav";
 import { useDownloadsBadge } from "./DownloadsPanel";
@@ -85,7 +80,7 @@ function IconItem({
   );
 }
 
-/** Donate button on top, with Downloads, Queue, Equalizer and Settings underneath. */
+/** Downloads, Queue, Equalizer and Settings. */
 function BottomBar() {
   const view = useUi((s) => s.view);
   const nowPlaying = useUi((s) => s.nowPlaying);
@@ -96,15 +91,6 @@ function BottomBar() {
   const on = (kind: View["kind"]) => !nowPlaying && view.kind === kind;
   return (
     <div className="sidebar-footer flex shrink-0 flex-col gap-1.5 border-t border-line/60 px-2 py-2">
-      <button
-        onClick={() => api.openUrl(DONATE_URL).catch((e) => usePlayer.getState().pushToast("error", String(e)))}
-        aria-label="Donate me"
-        title={`Support Undertone (${DONATE_URL.replace("https://", "")})`}
-        className="group flex h-8 w-full items-center justify-center gap-2 rounded-lg text-[12.5px] font-medium text-fg ring-1 ring-line/70 transition-colors duration-200 hover:bg-hover"
-      >
-        <Heart size={15} className="text-[#ef5b8a] transition-transform duration-200 group-hover:scale-110" />
-        <span>Donate me</span>
-      </button>
       <div className="flex items-center gap-1">
         {!isMicrosoftStore && (
           <IconItem

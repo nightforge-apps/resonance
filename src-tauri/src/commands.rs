@@ -900,26 +900,6 @@ pub fn island_set_panel(open: bool) {
     crate::island::set_panel(open);
 }
 
-/// Open an https:// link (e.g. the donate page) in the default browser.
-#[tauri::command]
-pub fn open_url(url: String) -> CmdResult<()> {
-    let ok = url.starts_with("https://") && !url.chars().any(|c| c.is_whitespace() || c == '"' || c.is_control());
-    if !ok {
-        return Err("Only https:// links can be opened.".into());
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        std::process::Command::new("rundll32")
-            .args(["url.dll,FileProtocolHandler", &url])
-            .creation_flags(CREATE_NO_WINDOW)
-            .spawn()
-            .map_err(|e| format!("Cannot open {url}: {e}"))?;
-    }
-    Ok(())
-}
-
 // ---- customization ----------------------------------------------------------------------------
 
 #[tauri::command]
