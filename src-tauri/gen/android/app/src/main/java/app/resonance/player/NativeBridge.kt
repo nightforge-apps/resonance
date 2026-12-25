@@ -38,6 +38,9 @@ object NativeBridge {
   /** Whether SoulseekJobService is currently running a user-initiated download job. */
   @JvmStatic external fun setDownloadJobRunning(running: Boolean)
 
+  /** Progress/metadata line printed by an in-progress Chaquopy yt-dlp download. */
+  @JvmStatic external fun onYouTubeLine(jobId: Int, line: String)
+
   /** The screen that can show the folder picker. */
   @Volatile var activity: java.lang.ref.WeakReference<MainActivity>? = null
 
@@ -81,6 +84,29 @@ object NativeBridge {
   fun onSoulseekQueue(activeCount: Int, wifiOnly: Boolean) {
     val ctx = appContext ?: return
     main.post { SoulseekJobService.onQueueChanged(ctx, activeCount, wifiOnly) }
+  }
+
+  /** Called by Rust: version of the bundled/updated Chaquopy yt-dlp. */
+  @JvmStatic
+  fun ytVersion(toolsDir: String): String? =
+    appContext?.let { YouTube.version(it, toolsDir) }
+
+  /** Called by Rust: runs yt-dlp in Chaquopy and returns [exitCode, stdout, stderr]. */
+  @JvmStatic
+  fun ytRun(toolsDir: String, args: Array<String>, jobId: Int): Array<String> =
+    appContext?.let { YouTube.run(it, toolsDir, args, jobId) }
+      ?: arrayOf("1", "", "ERROR: The app isn't ready yet.")
+
+  /** Called by Rust: cancels a running Chaquopy yt-dlp download job. */
+  @JvmStatic
+  fun ytCancel(jobId: Int) {
+    appContext?.let { YouTube.cancel(it, jobId) }
+  }
+
+  /** Called by Rust: opens an https:// URL in the user's browser. */
+  @JvmStatic
+  fun openUrl(url: String) {
+    appContext?.let { YouTube.openUrl(it, url) }
   }
 
   /** Called by Rust: asks for the audio permission if needed, then opens the folder picker. */

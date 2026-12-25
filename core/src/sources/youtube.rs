@@ -62,6 +62,20 @@ pub struct YtStatus {
     pub error: Option<String>,
 }
 
+/// Platform runner when yt-dlp and QuickJS-ng are bundled in-process (Android Chaquopy + libqjs.so).
+pub trait YtRunner: Send + Sync {
+    /// Version string of the bundled/updated yt-dlp.
+    fn version(&self, tools_dir: &Path) -> Option<String>;
+    /// Runs yt-dlp with `args`, streaming each stdout line to `on_line`, and returns `(ok, stdout, stderr)`.
+    fn run(
+        &self,
+        tools_dir: &Path,
+        args: &[&str],
+        cancel: Option<Arc<AtomicBool>>,
+        on_line: Option<&mut dyn FnMut(&str)>,
+    ) -> Result<(bool, String, String), String>;
+}
+
 struct Inner {
     state: ToolState,
     version: Option<String>,
@@ -73,6 +87,7 @@ pub struct YouTube {
     dir: PathBuf,
     enabled: AtomicBool,
     inner: Mutex<Inner>,
+    runner: Mutex<Option<Arc<dyn YtRunner>>>,
 }
 
 /// A YouTube video id: 11 characters of [A-Za-z0-9_-].
@@ -196,6 +211,7 @@ impl YouTube {
             dir,
             enabled: AtomicBool::new(enabled),
             inner: Mutex::new(Inner { state: ToolState::Missing, version: None, error: None }),
+            runner: Mutex::new(None),
         });
         if me.installed() {
             me.inner.lock().state = ToolState::Ready;
@@ -203,12 +219,18 @@ impl YouTube {
         me
     }
 
+    /// Registers an in-process platform runner (Android Chaquopy + QuickJS-ng).
+    pub fn set_runner(&self, runner: Arc<dyn YtRunner>) {
+        *self.runner.lock() = Some(runner);
+        self.inner.lock().state = ToolState::Ready;
+    }
+
     fn tool(&self, name: &str) -> PathBuf {
         self.dir.join(name)
     }
 
     fn installed(&self) -> bool {
-        TOOLS.iter().all(|(_, _, f)| self.tool(f).is_file())
+        self.runner.lock().is_some() || TOOLS.iter().all(|(_, _, f)| self.tool(f).is_file())
     }
 
     /// Turned on and installed.
@@ -231,8 +253,17 @@ impl YouTube {
         self.enabled.store(on, Ordering::Relaxed);
         if on {
             if self.installed() {
-                self.refresh_version();
-                self.update_if_old();
+                if self.runner.lock().is_some() {
+                    let me = self.clone();
+                    crate::rt::spawn_blocking(move || {
+                        me.refresh_version();
+                        me.update_if_old();
+                        me.emit();
+                    });
+                } else {
+                    self.refresh_version();
+                    self.update_if_old();
+                }
             } else {
                 self.install();
             }
@@ -273,12 +304,17 @@ impl YouTube {
     }
 
     async fn fetch_tools(&self) -> Result<(), String> {
+        let tools: &[(&str, &str, &str)] = if self.runner.lock().is_some() {
+            &[("yt-dlp/yt-dlp", "yt-dlp", "yt-dlp")]
+        } else {
+            &TOOLS
+        };
         let client = reqwest::Client::builder()
             .user_agent(concat!("Undertone/", env!("CARGO_PKG_VERSION")))
             .timeout(Duration::from_secs(120))
             .build()
             .map_err(|e| e.to_string())?;
-        for (repo, asset, file) in TOOLS {
+        for &(repo, asset, file) in tools {
             let release: serde_json::Value = client
                 .get(format!("https://api.github.com/repos/{repo}/releases/latest"))
                 .send()
@@ -320,13 +356,39 @@ impl YouTube {
     }
 
     fn refresh_version(&self) {
-        let out = hidden(Command::new(self.tool("yt-dlp.exe")).arg("--version")).output();
-        let v = out.ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
+        let v = if let Some(runner) = self.runner.lock().clone() {
+            runner.version(&self.dir)
+        } else {
+            let out = hidden(Command::new(self.tool("yt-dlp.exe")).arg("--version")).output();
+            out.ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        };
         self.inner.lock().version = v;
     }
 
     /// yt-dlp updates itself when it's more than a week old (YouTube changes often).
     pub fn update_if_old(self: &Arc<Self>) {
+        if self.runner.lock().is_some() {
+            let zip = self.tool("yt-dlp");
+            let old = std::fs::metadata(&zip)
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|t| SystemTime::now().duration_since(t).ok())
+                .is_some_and(|age| age > UPDATE_EVERY);
+            if !old {
+                return;
+            }
+            let me = self.clone();
+            crate::rt::spawn(async move {
+                if me.fetch_tools().await.is_ok() {
+                    let me2 = me.clone();
+                    let _ = crate::rt::spawn_blocking(move || me2.refresh_version()).await;
+                    me.emit();
+                } else {
+                    log::warn!("yt-dlp couldn't update itself");
+                }
+            });
+            return;
+        }
         let exe = self.tool("yt-dlp.exe");
         let old = std::fs::metadata(&exe)
             .and_then(|m| m.modified())
@@ -361,6 +423,14 @@ impl YouTube {
     }
 
     fn run(&self, args: &[&str]) -> Result<String, String> {
+        if let Some(runner) = self.runner.lock().clone() {
+            let (ok, stdout, stderr) = runner.run(&self.dir, args, None, None)?;
+            if !ok {
+                let line = stderr.lines().rev().find(|l| l.contains("ERROR")).unwrap_or("yt-dlp failed.").trim();
+                return Err(line.trim_start_matches("ERROR: ").to_string());
+            }
+            return Ok(stdout);
+        }
         let out = self.command().args(args).output().map_err(|e| format!("yt-dlp couldn't start: {e}"))?;
         if !out.status.success() {
             let err = String::from_utf8_lossy(&out.stderr);
